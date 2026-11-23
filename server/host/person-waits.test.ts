@@ -118,6 +118,14 @@ describe("a conversation resting on the person", () => {
     expect(task().activity).toBe("waiting-on-you");
   });
 
+  it("drops the waiting mark once the thread is closed, even while the card is still open", () => {
+    const { store, bot, thread, task, card } = fixture();
+    card();
+    expect(task().activity).toBe("waiting-on-you");
+    store.setTaskClosedBy(bot.id, thread, { botId: bot.id, name: bot.name, at: 9 });
+    expect(task()).toMatchObject({ activity: "idle", closedBy: { botId: bot.id } });
+  });
+
   it("restores what rested on the person after a restart, and leaves a card nobody answered for a week", () => {
     const { store, waits, known, thread, task, bot } = fixture();
     const left = store.createTask(bot.id, "Old work", false)!.threadId;

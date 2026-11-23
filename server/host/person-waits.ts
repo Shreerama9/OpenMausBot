@@ -51,6 +51,11 @@ export function createPersonWaits(deps: PersonWaitsDeps) {
     const bot = store.botByThread(threadId);
     const task = bot ? store.taskByThread(bot.id, threadId) : null;
     if (!bot || !task || task.busy) return;
+    // Closing the thread is the person's signal that the open card no longer needs them.
+    if (task.closedBy) {
+      if (task.activity === "waiting-on-you") store.setTaskActivity(bot.id, threadId, "idle");
+      return;
+    }
     if (wait && (task.activity ?? "idle") === "idle") store.setTaskActivity(bot.id, threadId, "waiting-on-you", true);
     else if (!wait && task.activity === "waiting-on-you") store.setTaskActivity(bot.id, threadId, "idle");
   }

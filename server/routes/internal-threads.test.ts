@@ -70,6 +70,21 @@ describe("list_threads past the first 100", () => {
   });
 });
 
+describe("a thread closed while a card still waits", () => {
+  it("lists it as closed, not waiting on the person", async () => {
+    const closed = { ...task("t-results", "Inbox · Results"), activity: "waiting-on-you", closedBy: { botId: lead.id, name: lead.name, at: 9 } } as TaskRecord;
+    const route = createInternalThreadRoutes({
+      store: { bot: () => undefined, bots: [lead], tasks: (id: string) => id === lead.id ? [closed] : [] } as never,
+      coordinator: { awaitingAnswer: () => false, parkedDirect: () => undefined, activeDirect: () => undefined, active: () => [] } as never,
+      from: lead, fromThreadId: "t-own", ownsThread: () => true, shown: () => true,
+      threadBusy: () => false, queuedThreadPosition: () => null, queuedReason: () => "", readBody: async () => ({}),
+    });
+    let body: { threads: Array<{ state: string }> } | undefined;
+    await route({ res: {}, url: new URL("http://x/api/internal/threads"), path: "/api/internal/threads", method: "GET", json: (_res: unknown, _status: number, value: never) => { body = value; } } as never);
+    expect(body!.threads[0]).toMatchObject({ state: "closed" });
+  });
+});
+
 describe("rename_thread on the conversation the turn speaks in", () => {
   async function rename(body: unknown, opts: { own?: TaskRecord; owns?: boolean } = {}) {
     const own = opts.own ?? task("t-own", "Terminei o design e a skill de carrossel pra cl…");
